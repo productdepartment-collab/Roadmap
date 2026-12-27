@@ -1,10 +1,8 @@
-name: Refresh Jira and deploy
+name: Publish updates
 
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '17 1 * * *'   # every night at 03:17 Cairo time
   workflow_dispatch:
 
 permissions:
@@ -27,20 +25,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Refuse unencrypted data
+      - name: Refuse readable data
         run: |
-          for f in site/data/*.json; do
+          for f in site/data/*.json data-in/*.json; do
             [ -e "$f" ] || continue
-            grep -Eq '"format":"(bloom|roadmap)-enc-1"' "$f" || { echo "::error::$f is not encrypted. Delete it and upload the encrypted plan file."; exit 1; }
+            grep -Eq '"format":"roadmap-(enc|sealed)-1"' "$f" || { echo "::error::$f is not encrypted. Delete it."; exit 1; }
           done
-      - name: Refresh Jira (encrypted)
+          [ ! -e work ] || { echo "::error::The work folder must never be uploaded. Delete it."; exit 1; }
+      - name: Open the sealed update and encrypt it with the passphrase
         env:
+          SEAL_PRIVATE_KEY: ${{ secrets.SEAL_PRIVATE_KEY }}
           SITE_PASSPHRASE: ${{ secrets.SITE_PASSPHRASE }}
-          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
-          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
-          JIRA_SITE: ${{ secrets.JIRA_SITE }}
-          JIRA_CLOUD_ID: ${{ secrets.JIRA_CLOUD_ID }}
-        run: node scripts/jira-sync.mjs
+        run: node scripts/publish.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

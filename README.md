@@ -1,17 +1,14 @@
 # Roadmap
 
-A read-only roadmap site. Everything in `site/data/` is encrypted and opens only with the team passphrase.
+A read-only page that shows what the product team is working on and where department requests stand.
+
+- The page reads `site/data/board.enc.json`, which is encrypted and opens only with the team passphrase.
+- Each update arrives as `data-in/board.sealed.json`, sealed with `scripts/seal-public.pem`. The workflow opens it with the `SEAL_PRIVATE_KEY` secret and re-encrypts it with the `SITE_PASSPHRASE` secret. Nothing readable is ever committed.
+- `scripts/check.mjs` rejects updates that contain email addresses or long numbers.
 
 ## Setup
 
-1. Settings › Secrets and variables › Actions: add `SITE_PASSPHRASE`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_SITE` and `JIRA_CLOUD_ID`.
+1. Settings › Secrets and variables › Actions: add `SEAL_PRIVATE_KEY` and `SITE_PASSPHRASE`.
 2. Settings › Pages › Source: **GitHub Actions**.
-3. Upload the encrypted plan file as `site/data/intent.enc.json`.
 
-Jira refreshes every night and on every upload. To refresh now: Actions › Refresh Jira and deploy › Run workflow.
-
-## Notes
-
-- Use a Jira token with scopes, limited to `read:jira-work`.
-- The deploy refuses any unencrypted `.json` in `site/data/`.
-- Change the passphrase when someone leaves, then upload a fresh plan file made with it.
+To change the passphrase, update `SITE_PASSPHRASE` and run **Actions › Publish updates › Run workflow**.

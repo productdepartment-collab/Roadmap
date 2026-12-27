@@ -1,4 +1,4 @@
-// Same format as the planning tool's website export: AES-256-GCM, key from PBKDF2-SHA256.
+// Passphrase encryption for the website data: AES-256-GCM, key from PBKDF2-SHA256.
 import { webcrypto as crypto } from 'node:crypto';
 
 const ITER = 310000;
